@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI SMS Guardian - Spam Detection & Filtering System</title>
+    <meta name="description" content="AI-Powered SMS Spam Detection & Intelligent Message Filtering system leveraging DistilBERT, BERT, and PyTorch BiLSTM models.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="dark-theme">
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="shield-icon">🛡️</div>
+                <div>
+                    <h1>AI SMS Guardian</h1>
+                    <p class="subtitle">AI-Powered Spam Detection & Intelligent Message Filtering</p>
+                </div>
+            </div>
+            <div class="system-status-pill" id="systemStatus">
+                <span class="status-dot"></span>
+                <span id="statusText">Checking system...</span>
+            </div>
+        </header>
+
+        <!-- Main Grid Layout -->
+        <main class="dashboard-grid">
+
+            <!-- Left Panel: Input & Result -->
+            <section class="panel-column">
+                
+                <!-- Single SMS Analyzer Card -->
+                <div class="card glass-card" id="analyzerCard">
+                    <div class="card-header">
+                        <h2>💬 Analyze SMS Message</h2>
+                        <span class="badge badge-info">Real-time Inference</span>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="smsInput">SMS Content</label>
+                            <textarea id="smsInput" placeholder="Enter or paste SMS message here... (e.g., Congratulations! You won a free prize! Text WIN to 8000)" rows="4"></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group half">
+                                <label for="modelSelect">Select Model</label>
+                                <select id="modelSelect">
+                                    <option value="">Auto (Recommended Best Model)</option>
+                                    <option value="distilbert">DistilBERT (Transformer)</option>
+                                    <option value="bert">BERT (Transformer)</option>
+                                    <option value="bilstm">BiLSTM (Neural Net)</option>
+                                </select>
+                            </div>
+                            <div class="button-group half-align">
+                                <button id="btnAnalyze" class="btn btn-primary">
+                                    <span class="btn-text">Analyze Message</span>
+                                    <span class="spinner" id="analyzeSpinner" style="display:none;"></span>
+                                </button>
+                                <button id="btnClear" class="btn btn-secondary">Clear</button>
+                            </div>
+                        </div>
+
+                        <!-- Sample Preset Pills -->
+                        <div class="sample-pills">
+                            <span class="pill-label">Try sample:</span>
+                            <button class="sample-btn" data-type="spam">🚨 Win Prize Scam</button>
+                            <button class="sample-btn" data-type="ham">💬 Meeting Update</button>
+                            <button class="sample-btn" data-type="bank">🏦 Bank Alert Scam</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prediction Result Card -->
+                <div class="card glass-card result-card" id="resultCard" style="display: none;">
+                    <div class="card-header">
+                        <h2>📊 Classification Result</h2>
+                        <span class="badge" id="resultBadge">HAM</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="result-banner" id="resultBanner">
+                            <div class="result-main">
+                                <div class="prediction-tag" id="predictionTag">SAFE / HAM</div>
+                                <div class="model-used-tag" id="modelUsedTag">Model: DistilBERT</div>
+                            </div>
+                            <div class="guidance-box" id="guidanceBox">
+                                ✓ This message appears to be legitimate.
+                            </div>
+                        </div>
+
+                        <!-- Confidence Bar -->
+                        <div class="confidence-container">
+                            <div class="confidence-header">
+                                <span>Confidence Score</span>
+                                <span id="confidencePercentage" class="confidence-val">98.5%</span>
+                            </div>
+                            <div class="confidence-track">
+                                <div class="confidence-fill" id="confidenceFill" style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Explanation Metadata -->
+                        <div class="explanation-grid">
+                            <div class="expl-item">
+                                <span class="expl-label">Confidence Rating</span>
+                                <span class="expl-val" id="explRating">High</span>
+                            </div>
+                            <div class="expl-item">
+                                <span class="expl-label">Spam Indicators</span>
+                                <span class="expl-val" id="explKeywords">None Detected</span>
+                            </div>
+                            <div class="expl-item">
+                                <span class="expl-label">Message Length</span>
+                                <span class="expl-val" id="explLength">45 chars</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Batch Analysis Card -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h2>📦 Batch SMS Analysis</h2>
+                        <span class="badge badge-secondary">Bulk Processing</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="batchInput">Enter multiple messages (one per line)</label>
+                            <textarea id="batchInput" placeholder="Free entry to win £1000 cash prize!&#10;Hey Mom, see you at dinner tonight.&#10;URGENT! Account locked. Verify now at http://fake.link" rows="3"></textarea>
+                        </div>
+                        <button id="btnBatchAnalyze" class="btn btn-accent">Run Batch Predictions</button>
+
+                        <div id="batchResultsContainer" style="display: none; margin-top: 15px;">
+                            <table class="data-table" id="batchTable">
+                                <thead>
+                                    <tr>
+                                        <th>Message</th>
+                                        <th>Prediction</th>
+                                        <th>Confidence</th>
+                                        <th>Model</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- Right Panel: Benchmark, Metrics & Stats -->
+            <section class="panel-column">
+
+                <!-- Best Model Highlight Card -->
+                <div class="card glass-card highlight-card" id="bestModelCard">
+                    <div class="card-header">
+                        <h2>🏆 Active Best Model</h2>
+                        <span class="badge badge-gold" id="bestModelBadge">F1 Champion</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="best-model-display">
+                            <div class="model-title-lg" id="bestModelName">DistilBERT</div>
+                            <div class="metric-highlights">
+                                <div class="m-pill"><span class="m-lbl">F1 Score</span><strong id="bestF1">0.982</strong></div>
+                                <div class="m-pill"><span class="m-lbl">Accuracy</span><strong id="bestAcc">0.985</strong></div>
+                                <div class="m-pill"><span class="m-lbl">Precision</span><strong id="bestPrec">0.978</strong></div>
+                                <div class="m-pill"><span class="m-lbl">Recall</span><strong id="bestRec">0.986</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Model Comparison Table -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h2>⚡ Model Performance Comparison</h2>
+                    </div>
+                    <div class="card-body">
+                        <table class="data-table" id="comparisonTable">
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th>Accuracy</th>
+                                    <th>Precision</th>
+                                    <th>Recall</th>
+                                    <th>F1 Score</th>
+                                    <th>ROC-AUC</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="6" class="text-center">Loading comparison metrics...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Dataset Statistics Card -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h2>📈 Dataset Overview</h2>
+                        <span class="badge badge-info">SMS Spam Collection</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="stats-grid">
+                            <div class="stat-box">
+                                <span class="stat-num" id="statTotal">-</span>
+                                <span class="stat-label">Total Messages</span>
+                            </div>
+                            <div class="stat-box ham-box">
+                                <span class="stat-num" id="statHam">-</span>
+                                <span class="stat-label">HAM (Legit)</span>
+                                <span class="stat-sub" id="statHamPct">-%</span>
+                            </div>
+                            <div class="stat-box spam-box">
+                                <span class="stat-num" id="statSpam">-</span>
+                                <span class="stat-label">SPAM (Unwanted)</span>
+                                <span class="stat-sub" id="statSpamPct">-%</span>
+                            </div>
+                        </div>
+
+                        <div class="split-info">
+                            <span>Train: <strong id="statTrain">-</strong></span>
+                            <span>Val: <strong id="statVal">-</strong></span>
+                            <span>Test: <strong id="statTest">-</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Session Prediction History -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h2>📜 Recent Session Predictions</h2>
+                        <button id="btnClearHistory" class="btn btn-sm btn-secondary">Clear History</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="data-table" id="historyTable">
+                                <thead>
+                                    <tr>
+                                        <th>Preview</th>
+                                        <th>Result</th>
+                                        <th>Conf.</th>
+                                        <th>Model</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr id="emptyHistoryRow"><td colspan="4" class="text-center text-muted">No predictions made in this session yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>AI SMS Guardian &copy; 2026 | Built with PyTorch, Hugging Face Transformers, FastAPI & Vanilla Web Stack</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

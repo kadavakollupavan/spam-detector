@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.env
+
+# Models & Data cache (keep git subfolders)
+models/bilstm/*.pt
+models/distilbert/*
+models/bert/*
+!models/.gitkeep
+
+# Results
+results/*.json
+results/confusion_matrices/*
+
+# IDE
+.vscode/
+.idea/
+.pytest_cache/

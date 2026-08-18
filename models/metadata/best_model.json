@@ -1,0 +1,10 @@
+{
+  "model_key": "bilstm",
+  "model": "BiLSTM",
+  "metric": "f1",
+  "score": 0.6667,
+  "accuracy": 0.75,
+  "precision": 0.5,
+  "recall": 1.0,
+  "roc_auc": 1.0
+}
