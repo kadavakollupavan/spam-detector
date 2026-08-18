@@ -22,6 +22,7 @@ for folder in [DATA_DIR, MODELS_DIR, BILSTM_DIR, DISTILBERT_DIR, BERT_DIR, METAD
 
 # Hardware setup
 def get_device():
+    torch.set_num_threads(1)
     env_device = os.getenv("DEVICE", "auto").lower()
     if env_device == "cuda" and torch.cuda.is_available():
         return torch.device("cuda")
