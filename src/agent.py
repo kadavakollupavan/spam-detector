@@ -77,6 +77,20 @@ class SMSFilteringAgent:
             print(f"[SMSFilteringAgent] Error loading model {key}: {e}")
             self.model = None
 
+    def ensure_model_ready(self):
+        if self.model is None:
+            print("[SMSFilteringAgent] Model not loaded. Auto-training BiLSTM model on the fly...")
+            try:
+                from src.train_bilstm import train_bilstm_model
+                from src.evaluate import run_evaluation
+                from src.best_model_selector import select_best_model
+                train_bilstm_model()
+                run_evaluation()
+                select_best_model()
+                self.load_active_model()
+            except Exception as e:
+                print(f"[SMSFilteringAgent] On-the-fly training failed: {e}")
+
     def validate_message(self, message: str):
         if not message or not isinstance(message, str) or len(message.strip()) == 0:
             raise ValueError("SMS message cannot be empty.")
@@ -87,16 +101,20 @@ class SMSFilteringAgent:
     def predict(self, message: str, requested_model: str = None):
         cleaned_msg = self.validate_message(message)
         
-        # If user requested a different model, load it temporarily or switch
+        # If user requested a specific model, load it
         if requested_model and requested_model != self.model_key:
             self.model_key = requested_model
             self.load_active_model()
             
         if self.model is None:
-            # Re-attempt load
             self.load_active_model()
-            if self.model is None:
-                raise RuntimeError("Trained models are not available. Please run model training first.")
+            
+        # Fail-safe: if still None, auto-train on the fly
+        if self.model is None:
+            self.ensure_model_ready()
+            
+        if self.model is None:
+            raise RuntimeError("Unable to initialize ML model. Please check server logs.")
 
         # Inference logic
         if self.model_key == "bilstm":
