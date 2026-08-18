@@ -9,17 +9,12 @@ venv/
 ENV/
 .env
 
-# Models & Data cache (keep git subfolders)
-models/bilstm/*.pt
-models/distilbert/*
-models/bert/*
-!models/.gitkeep
+# Allow BiLSTM trained model weights & metadata for cloud deployments
+!models/bilstm/*
+!models/metadata/*
+!results/metrics.json
 
-# Results
-results/*.json
-results/confusion_matrices/*
-
-# IDE
+# IDE & test cache
 .vscode/
 .idea/
 .pytest_cache/

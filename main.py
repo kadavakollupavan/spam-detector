@@ -23,11 +23,30 @@ from src.evaluate import run_evaluation
 from src.best_model_selector import select_best_model
 from src.agent import SMSFilteringAgent
 
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Check if models are available at startup; if missing, train BiLSTM automatically
+    agent = get_agent()
+    if agent.model is None:
+        print("[Startup] No pre-trained models found. Automatically training BiLSTM model...")
+        try:
+            train_bilstm_model()
+            run_evaluation()
+            select_best_model()
+            agent.load_active_model()
+            print("[Startup] Auto-training complete! BiLSTM model is now active.")
+        except Exception as e:
+            print(f"[Startup] Auto-training failed: {e}")
+    yield
+
 # Initialize FastAPI App
 app = FastAPI(
     title="AI SMS Guardian API",
     description="AI Agent for SMS Spam Detection and Intelligent Message Filtering using PyTorch, DistilBERT, BERT, and BiLSTM.",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 # CORS Setup
